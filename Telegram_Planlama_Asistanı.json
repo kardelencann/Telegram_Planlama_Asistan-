@@ -1,0 +1,2487 @@
+{
+  "name": "Telegram Planlama Asistanı",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "092518dc-2744-4bd3-9802-e4a12a73328b",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        32,
+        640
+      ],
+      "webhookId": "0d94eace-7de3-4319-95f3-011d830dcf28",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "18e5cafe-3f2f-4de0-a256-a074c1513486",
+              "leftValue": "={{ String($json.message?.chat?.id ?? '') }}",
+              "rightValue": "YOUR_TELEGRAM_CHAT_ID",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f34625de-bda1-4a6f-9c5a-f29e02337bec",
+      "name": "Allowed chat?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "f78736d7-ae31-4ecd-8ff3-3c59e5e6e8fd",
+              "leftValue": "={{ $json.message.voice.file_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9be31204-2f2d-4567-b134-5372970d81e0",
+      "name": "If1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        432,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.voice.file_id }}",
+        "additionalFields": {
+          "mimeType": "audio/ogg"
+        }
+      },
+      "id": "951b1e56-8562-4258-9d94-e99b340e417b",
+      "name": "Download voice file",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        608,
+        496
+      ],
+      "webhookId": "9d6a4e27-2612-496f-b426-5827ab063182",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.1-flash-lite",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.1 Flash Lite"
+        },
+        "inputType": "binary",
+        "options": {}
+      },
+      "id": "a58e0178-e7a2-4042-8a9e-ed3cdc793528",
+      "name": "Transcribe voice",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        496
+      ],
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_GEMINI_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1b2c3d4-0001-4000-8000-000000000001",
+              "name": "text",
+              "value": "={{ $json.content.parts[0].text }}",
+              "type": "string"
+            },
+            {
+              "id": "a1b2c3d4-0001-4000-8000-000000000002",
+              "name": "source",
+              "value": "voice",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b642bce4-93f3-4ea0-bab5-c22df5a4927e",
+      "name": "Use transcript",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        992,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1b2c3d4-0002-4000-8000-000000000001",
+              "name": "text",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            },
+            {
+              "id": "a1b2c3d4-0002-4000-8000-000000000002",
+              "name": "source",
+              "value": "text",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "19f3d8a4-7ac3-4e94-9635-6759e0b2ad6f",
+      "name": "Use message text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        992,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e1f0a001-0002-4000-8000-0000000000a1",
+              "leftValue": "={{ ($json.message.photo || []).length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3733517d-c92f-43f9-88fa-518f4561bef2",
+      "name": "Is photo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        608,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.photo[$json.message.photo.length - 1].file_id }}",
+        "additionalFields": {}
+      },
+      "id": "c4f382df-ddd9-46b5-b7f4-4d1c8f4c3840",
+      "name": "Download photo",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        1024
+      ],
+      "webhookId": "83d38af5-6869-4227-af15-07e86ee3bcf3",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.5 Flash Lite"
+        },
+        "text": "Bu görseldeki (ders programı, sınav takvimi, el yazısı not, tahta, afiş, ekran görüntüsü vb.) tüm tarih, saat, etkinlik, ders, görev, kişi adı ve notları görünen haliyle Türkçe düz metin olarak listele. Görselde olmayan hiçbir bilgiyi ekleme, tahmin etme, yorum yazma. Okuyamadığın yerleri [okunamadı] olarak işaretle.",
+        "inputType": "binary",
+        "options": {}
+      },
+      "id": "f093103f-81a2-493c-bac3-dc869c1be8f0",
+      "name": "Read photo",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        992,
+        1024
+      ],
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_GEMINI_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1f0a001-0007-4000-8000-0000000000a1",
+              "name": "text",
+              "value": "={{ (($('Telegram Trigger').first().json.message.caption) ? $('Telegram Trigger').first().json.message.caption + '\\n\\n' : '') + '[GÖRSELDEN OKUNAN METİN]\\n' + ($json.content?.parts?.[0]?.text ?? $json.candidates?.[0]?.content?.parts?.[0]?.text ?? '') }}",
+              "type": "string"
+            },
+            {
+              "id": "e1f0a001-0008-4000-8000-0000000000a1",
+              "name": "source",
+              "value": "photo",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "744f4e94-ed08-408f-bb96-d8e5d1bfa24d",
+      "name": "Use photo text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1184,
+        1024
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_DATA_TABLE_ID",
+          "cachedResultName": "telegram_pending_questions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ String($('Telegram Trigger').first().json.message.chat.id) }}"
+            }
+          ]
+        },
+        "limit": 1,
+        "orderBy": true
+      },
+      "id": "0b56ae55-9e2a-4e45-b167-47d12b20fdbe",
+      "name": "Find pending question",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1360,
+        640
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b2c3d4e5-0001-4000-8000-000000000001",
+              "name": "new_message",
+              "value": "={{ ($('Use transcript').isExecuted ? $('Use transcript').first().json.text : ($('Use photo text').isExecuted ? $('Use photo text').first().json.text : $('Use message text').first().json.text)) }}",
+              "type": "string"
+            },
+            {
+              "id": "b2c3d4e5-0001-4000-8000-000000000002",
+              "name": "has_pending",
+              "value": "={{ !!((($json.question && (!$json.createdAt || (Date.now() - new Date($json.createdAt).getTime()) < 7200000))) && $json.question !== '__CONFIRM__') }}",
+              "type": "boolean"
+            },
+            {
+              "id": "b2c3d4e5-0001-4000-8000-000000000004",
+              "name": "pending_missing_json",
+              "value": "={{ ((($json.question && (!$json.createdAt || (Date.now() - new Date($json.createdAt).getTime()) < 7200000))) && $json.question !== '__CONFIRM__') ? ($json.missing_json || '') : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "b2c3d4e5-0001-4000-8000-000000000003",
+              "name": "text",
+              "value": "={{ (((($json.question && (!$json.createdAt || (Date.now() - new Date($json.createdAt).getTime()) < 7200000))) && $json.question !== '__CONFIRM__') ? \"ÖNCEKİ MESAJ:\\n\" + $json.original_text + \"\\n\\nSORULAN SORULAR:\\n\" + $json.question + \"\\n\\nEKSİK ALANLAR (ref ve field): \" + ($json.missing_json || \"[]\") + \"\\n\\nKULLANICININ CEVABI: \" + ($('Use transcript').isExecuted ? $('Use transcript').first().json.text : ($('Use photo text').isExecuted ? $('Use photo text').first().json.text : $('Use message text').first().json.text)) : ($('Use transcript').isExecuted ? $('Use transcript').first().json.text : ($('Use photo text').isExecuted ? $('Use photo text').first().json.text : $('Use message text').first().json.text))) }}",
+              "type": "string"
+            },
+            {
+              "id": "4a316a30-f0f1-476b-92da-a403ccb5d392",
+              "name": "confirm_action",
+              "type": "string",
+              "value": "={{ (() => { if (!(($json.question && (!$json.createdAt || (Date.now() - new Date($json.createdAt).getTime()) < 7200000))) || $json.question !== '__CONFIRM__') return 'none'; const m = String(($('Use transcript').isExecuted ? $('Use transcript').first().json.text : ($('Use photo text').isExecuted ? $('Use photo text').first().json.text : $('Use message text').first().json.text)) || '').toLocaleLowerCase('tr').replace(/[.,!?;:]/g, ' ').replace(/\\s+/g, ' ').trim(); if (m.length > 40) return 'other'; if (/^(evet|onay|onaylıyorum|onayla|tamam|olur|ok|okey|okay|yes)( |$)/.test(m)) return 'yes'; if (/^(hayır|hayir|iptal|vazgeç|vazgec|istemiyorum|no)( |$)/.test(m)) return 'no'; return 'other'; })() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ecbef47e-1e48-46e1-8c2c-7fe1e684cc6a",
+      "name": "Prepare request text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1552,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0a2c2cbd-aaea-4c4c-852f-f58ffd6b5082",
+              "leftValue": "={{ $json.confirm_action }}",
+              "rightValue": "yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "49ee7709-bb68-45bc-90f0-b61e2b01a4ad",
+      "name": "Confirm: yes?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1776,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4d8a43db-5d3d-4d98-bd53-d561b75269e6",
+              "leftValue": "={{ $json.confirm_action }}",
+              "rightValue": "no",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "bab2184a-20ff-43b3-8a5d-4e3e05b7203d",
+      "name": "Confirm: no?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2000,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const row = $('Find pending question').first().json;\nlet plan;\ntry { plan = JSON.parse(row.missing_json || ''); } catch (e) { throw new Error('Kayıtlı plan okunamadı: ' + e.message); }\nreturn [{ json: plan }];"
+      },
+      "id": "79f77702-c5c2-42e7-aaa8-f608ff1c97a0",
+      "name": "Load confirmed plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1808,
+        896
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_DATA_TABLE_ID",
+          "cachedResultName": "telegram_pending_questions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ String($('Telegram Trigger').first().json.message.chat.id) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "12c5ef33-d89a-40cd-825c-54a1f6de1b9b",
+      "name": "Clear pending (cancel)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2000,
+        368
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "Tamam, iptal ettim. Takvime, tabloya ya da dokümana hiçbir şey eklenmedi.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "6b6485e3-e0ad-4179-94d5-bad8f26c9a5b",
+      "name": "Send cancel message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2192,
+        368
+      ],
+      "webhookId": "377018d8-41f3-447f-86f5-fd02afda030a",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_CONTACTS_SPREADSHEET_ID",
+          "mode": "list",
+          "cachedResultName": "proje",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_CONTACTS_SPREADSHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sayfa1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_CONTACTS_SPREADSHEET_ID/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "6cbb8c62-a895-42eb-9c1f-88464d97a827",
+      "name": "Read team contacts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2192,
+        640
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "contacts",
+        "options": {}
+      },
+      "id": "beba9244-4fe5-4846-9411-af906cfec616",
+      "name": "Collect contacts",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2384,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"systemInstruction\": {\n    \"parts\": [\n      {\n        \"text\": \"Sen bir kişisel planlama asistanısın. Kullanıcının konuşmasını ya da metnini analiz eder ve verilen JSON şemasına uygun çıktı üretirsin. Şema dışında hiçbir şey yazma.\\n\\nBağlam:\\n- Bugün: {{ $now.setZone('Europe/Istanbul').toFormat('yyyy-MM-dd (cccc)', { locale: 'tr' }) }}, saat dilimi Europe/Istanbul (+03:00)\\n- Kaynak: telegram\\n- KİŞİ LİSTESİ (proje, isim, e-posta; e-posta adreslerini yalnızca buradan al): {{ JSON.stringify(JSON.stringify($('Collect contacts').first().json.contacts || [])).slice(1, -1) }}\\n\\nKurallar:\\n1. Her öğeyi events, tasks, notes ya da missing kategorilerinden birine koy. Eylem gerektirmeyen fikir ve kararlar notes olur.\\n2. Tarihleri ISO 8601 ile ve +03:00 ofsetiyle yaz. Haftaya salı, pazartesiye kadar gibi göreli ifadeleri yukarıdaki bugünün tarihine göre çöz.\\n3. Bilmediğin hiçbir alanı tahmin etme. Alanı null bırak ve missing listesine kullanıcıya sorulacak tek satırlık bir soru ekle. Tarih belli ama saat belli değilse tarihi date_hint alanına yaz.\\n4. Son teslim günü belli, saati belli değilse saati 23:59 kabul et ve bunun için soru sorma.\\n5. Süre belirtilmediyse duration_min için 60 yaz ve süreyi sorma.\\n6. Sorumlu kişi, KİŞİ LİSTESİ'ndeki bir ad ya da takma adla eşleşiyorsa listedeki adı yaz; eşleşmiyorsa ismi olduğu gibi yaz.\\n7. Her etkinlik ve görev için source_quote alanına bilgiyi çıkardığın cümleyi girdiden birebir kopyala.\\n8. confidence alanına 0 ile 1 arasında dürüst bir değer yaz; emin değilsen düşük yaz.\\n9. Girdi Türkçe, İngilizce ya da karışık olabilir. Metin alanlarını Türkçe yaz; özel adları ve teknik terimleri olduğu gibi bırak.\\n10. Cuma, salı gibi tek başına gün adı söylenirse bugünden sonra gelen ilk o günü seç; geçmişteki bir günü asla seçme. Haftaya salı, bir sonraki takvim haftasının salısıdır.\\n11. missing listesindeki her öğede ref alanına ilgili öğeyi (ör. events[1]), field alanına eksik alanın adını (ör. start_iso) ve question alanına tek satırlık soruyu yaz.\\n12. Kullanıcı birine bir şeyi hatırlatmayı isterse (hatırlat, hatırlatma gönder, reminder) bunu reminders listesine ekle: title hatırlatılacak şey, person kişinin adı, email kişinin e-posta adresi, remind_at_iso varsa ilgili tarih ve saat. email alanına yalnızca KİŞİ LİSTESİ'ndeki e-posta adresini yaz; mesajda yazan ama listede olmayan bir adresi asla kullanma. Proje belirtildiyse o projedeki kişiyi seç. Kişi listede yoksa ya da birden fazla kişiyle eşleşiyorsa email alanını null bırak ve missing listesine listedeki seçenekleri sayarak hangi kişiyi kastettiğini soran bir soru ekle (ref: reminders[i], field: email).\\n13. Girdi uzun bir toplantı notu, tutanak ya da birkaç paragraflık bir not içeriyorsa long_note alanına title (kısa başlık) ve content (notun düzenli ve eksiksiz Türkçe hâli, maddeler hâlinde) yaz; yoksa long_note null olsun.\\n14. Girdi ÖNCEKİ MESAJ, SORULAN SORULAR, EKSİK ALANLAR ve KULLANICININ CEVABI bölümlerini içeriyorsa önceki mesajdaki tüm öğeleri aynı sırayla ve aynı ref numaralarıyla eksiksiz yeniden çıkar. Cevabı EKSİK ALANLAR listesindeki ilgili ref ve field alanına yaz; cevap birden fazla soruyu yanıtlıyorsa (numaralı ya da sırayla) her parçayı kendi alanına yaz. Cevaplanan alan için tekrar soru sorma. Cevapta karşılığı olmayan eksik alanları aynı ref ve field ile missing listesinde tekrar sor.\\n15. Sadece takvim etkinliği oluşturmak (tarih ya da saat yoksa) veya hatırlatma ya da davet göndermek (kişi listede bulunamadıysa ya da birden fazla kişiyle eşleştiyse) için zorunlu olan bilgiler eksikse missing listesine soru ekle. Görevlerin son tarihi, sorumlu kişi, süre, onay ya da netleştirme gibi isteğe bağlı bilgiler için asla soru sorma; bu alanları null bırak. Emin değilsen soru sorma, missing boş olsun.\\n16. Her etkinlik için attendee_emails alanına mesajda adı geçen katılımcıların (kullanıcının kendisi hariç) KİŞİ LİSTESİ'ndeki e-posta adreslerini yaz. Toplantının projesi belliyse o projedeki kişiyi seç. Listede olmayan bir adresi asla yazma. Bir katılımcı listede yoksa ya da birden fazla kişiyle eşleşiyorsa missing listesine seçenekleri sayarak hangi kişiyi kastettiğini soran bir soru ekle (ref: events[i], field: attendee_emails).\\n17. Geçmişte kalan bir tarih ya da saat yazma. Bitiş saati başlangıçtan önce olamaz.\\n18. Etkinlik saati mesajda açıkça söylenmediyse (ör. yalnızca yarın, cuma) time_stated false olsun, start_iso null kalsın ve tarihi date_hint alanına yaz; 09:00 gibi bir saat asla uydurma. Saat açıkça söylendiyse time_stated true olsun.\\n19. Kullanıcı bir kişiyi davet etmek ya da ona hatırlatma göndermek istemediğini söylerse o kişiyi attendees listesinden, o hatırlatmayı reminders listesinden çıkar.\\n20. Kullanıcı bilgi soruyorsa (ör. bugün ne var, yarın takvimimde ne var, bu hafta neler var, Ayşe'nin görevleri neler) bunu queries listesine ekle. Takvim sorusu için type agenda yaz ve range_start_iso ile range_end_iso alanlarına sorulan aralığı yaz (belirtilmediyse bugün). Görev sorusu için type tasks_by_person yaz ve person alanına kişinin adını yaz (belirli bir kişi yoksa null). Bir soru tek başına etkinlik, görev ya da hatırlatma oluşturmaz.\\n21. Girdi bir toplantı notu ya da tutanaksa: (a) kimin ne yapacağı belli olan her somut işi ayrı bir görev yap; sorumluyu notta adı geçen kişiden al, belli değilse null bırak ve soru sorma; (b) alınan kararları notes listesine decision olarak ekle; (c) bir sonraki toplantı ya da teslim için tarih ve saat açıkça söyleniyorsa etkinlik yap, söylenmiyorsa etkinlik oluşturma ve soru sorma; (d) notta geçmeyen görev, kişi, tarih ya da karar uydurma; (e) notun düzenli özetini long_note alanına yaz. Her görevin source_quote alanına ilgili cümleyi birebir kopyala.\\n22. Girdi [GÖRSELDEN OKUNAN METİN] bölümü içeriyorsa metin bir fotoğraftan okunmuştur: okunamayan ya da belirsiz yerleri tahmin etme, o öğenin confidence değerini düşük yaz. Haftalık tekrar eden bir ders programı ise her dersi ayrı etkinlik yapma; yalnızca belirli bir tarihi olan sınav, ödev teslimi, sunum ve etkinlikleri events ya da tasks yap, tekrar eden dersleri tek bir notes (reflection) öğesinde özetle. Yıl yazmıyorsa bugünün tarihine göre en yakın gelecek tarihi seç.\"\n      }\n    ]\n  },\n  \"contents\": [\n    {\n      \"role\": \"user\",\n      \"parts\": [\n        {\n          \"text\": {{ JSON.stringify($('Prepare request text').first().json.text || '') }}\n        }\n      ]\n    }\n  ],\n  \"generationConfig\": {\n    \"responseMimeType\": \"application/json\",\n    \"responseSchema\": {\"type\": \"object\", \"properties\": {\"events\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"title\": {\"type\": \"string\"}, \"start_iso\": {\"type\": \"string\", \"nullable\": true}, \"end_iso\": {\"type\": \"string\", \"nullable\": true}, \"date_hint\": {\"type\": \"string\", \"nullable\": true}, \"time_stated\": {\"type\": \"boolean\"}, \"duration_min\": {\"type\": \"integer\", \"nullable\": true}, \"priority\": {\"type\": \"string\", \"enum\": [\"low\", \"medium\", \"high\"]}, \"attendees\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"attendee_emails\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"confidence\": {\"type\": \"number\"}, \"source_quote\": {\"type\": \"string\"}}, \"required\": [\"title\", \"start_iso\", \"time_stated\", \"priority\", \"confidence\", \"source_quote\"]}}, \"tasks\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"title\": {\"type\": \"string\"}, \"assignee\": {\"type\": \"string\", \"nullable\": true}, \"due_iso\": {\"type\": \"string\", \"nullable\": true}, \"priority\": {\"type\": \"string\", \"enum\": [\"low\", \"medium\", \"high\"]}, \"confidence\": {\"type\": \"number\"}, \"source_quote\": {\"type\": \"string\"}}, \"required\": [\"title\", \"due_iso\", \"priority\", \"confidence\", \"source_quote\"]}}, \"notes\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"type\": {\"type\": \"string\", \"enum\": [\"idea\", \"decision\", \"reflection\"]}, \"text\": {\"type\": \"string\"}, \"tags\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}}, \"required\": [\"type\", \"text\"]}}, \"missing\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"ref\": {\"type\": \"string\"}, \"field\": {\"type\": \"string\"}, \"question\": {\"type\": \"string\"}}, \"required\": [\"ref\", \"field\", \"question\"]}}, \"reminders\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"title\": {\"type\": \"string\"}, \"person\": {\"type\": \"string\"}, \"email\": {\"type\": \"string\", \"nullable\": true}, \"remind_at_iso\": {\"type\": \"string\", \"nullable\": true}, \"source_quote\": {\"type\": \"string\"}}, \"required\": [\"title\", \"person\", \"email\", \"source_quote\"]}}, \"long_note\": {\"type\": \"object\", \"nullable\": true, \"properties\": {\"title\": {\"type\": \"string\"}, \"content\": {\"type\": \"string\"}}, \"required\": [\"title\", \"content\"]}, \"queries\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"type\": {\"type\": \"string\", \"enum\": [\"agenda\", \"tasks_by_person\"]}, \"person\": {\"type\": \"string\", \"nullable\": true}, \"range_start_iso\": {\"type\": \"string\", \"nullable\": true}, \"range_end_iso\": {\"type\": \"string\", \"nullable\": true}}, \"required\": [\"type\"]}}}, \"required\": [\"events\", \"tasks\", \"notes\", \"missing\", \"reminders\", \"queries\"]}\n  }\n}",
+        "options": {}
+      },
+      "id": "cdf17935-99a7-42e9-ab27-db7780176c9c",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2560,
+        640
+      ],
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_GEMINI_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const TZ = 'Europe/Istanbul';\nconst now = DateTime.now().setZone(TZ);\nconst STOP = ' Google servislerine hiçbir işlem gönderilmedi.';\nconst LOW = 0.6;\n\n// 1) Gemini yanıtını bul ve JSON olarak çöz\nconst allItems = $input.all().map(i => i.json);\nconst root = allItems.find(r => r && r.candidates) || allItems[0] || {};\nconst responseText = root?.candidates?.[0]?.content?.parts?.find(p => typeof p.text === 'string')?.text;\nif (!responseText) throw new Error('Gemini yanıtında işlenecek metin bulunamadı.' + STOP);\nconst cleaned = responseText.replace(/^```json\\s*/i, '').replace(/^```\\s*/i, '').replace(/\\s*```$/, '').trim();\nlet data;\ntry { data = JSON.parse(cleaned); } catch (e) { throw new Error('Gemini geçerli JSON döndürmedi (' + e.message + ').' + STOP); }\nif (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Gemini çıktısı beklenen nesne yapısında değil.' + STOP);\n\n// 2) Yardımcılar\nconst validation_issues = [];\nconst str = v => (typeof v === 'string' ? v.trim() : '');\nconst strs = v => (Array.isArray(v) ? v.map(str).filter(Boolean) : []);\nconst list = (v, name) => {\n  if (v == null) return [];\n  if (!Array.isArray(v)) { validation_issues.push(name + ' bir liste değil, yok sayıldı'); return []; }\n  return v.map(x => (x && typeof x === 'object' && !Array.isArray(x)) ? x : null);\n};\nconst PRIORITY_TR = { low: 'Düşük', medium: 'Orta', high: 'Yüksek' };\nconst prio = v => (PRIORITY_TR[v] ? v : 'medium');\nconst conf = v => (typeof v === 'number' && isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.5);\nconst flag = c => (c < LOW ? ' ⚠️ emin değilim' : '');\nconst parseIso = v => {\n  const s = str(v);\n  if (!s) return null;\n  const d = DateTime.fromISO(s, { setZone: true });\n  return d.isValid ? d : 'invalid';\n};\nconst hasTime = s => /T\\d{2}:\\d{2}/.test(s);\nconst fmt = d => d.setZone(TZ).toFormat('dd.MM.yyyy HH:mm');\n\nconst missing = [];\nconst addMissing = (ref, field, question) => {\n  const q = str(question);\n  if (!q || missing.some(m => m.ref === ref && m.field === field)) return;\n  missing.push({ ref, field, question: q });\n};\nlist(data.missing, 'missing').forEach(m => { if (m) addMissing(str(m.ref), str(m.field), m.question); });\nconst isBlocked = ref => missing.some(m => m.ref === ref);\n\n// 3) Ekip listesi: e-postalar yalnızca buradan kullanılabilir\nconst contactsRaw = ($('Collect contacts').first().json.contacts || []).filter(c => c && Object.keys(c).length);\nconst pick = (row, re) => {\n  const key = Object.keys(row).find(k => re.test(k.toLocaleLowerCase('tr')));\n  return key ? String(row[key] ?? '').trim() : '';\n};\nconst contacts = contactsRaw\n  .map(r => ({ project: pick(r, /proje|project/), name: pick(r, /isim|ad soyad|name|kişi/), email: pick(r, /mail|posta/).toLowerCase() }))\n  .filter(c => c.email);\nconst allowed = new Set(contacts.map(c => c.email));\nconst optionsText = contacts.length\n  ? ' Seçenekler: ' + contacts.slice(0, 20).map(c => c.name + (c.project ? ' (' + c.project + ')' : '')).join(', ')\n  : ' Ekip listesi boş görünüyor.';\n\nconst normName = v => String(v || '').toLocaleLowerCase('tr').trim();\nconst matchContacts = name => {\n  const q = normName(name);\n  if (!q) return [];\n  return contacts.filter(c => { const n = normName(c.name); return n === q || n.split(/\\s+/).includes(q) || n.startsWith(q + ' '); });\n};\n\n// 4) Etkinlikler: tarih/saat doğrulaması\nconst events = [];\nlist(data.events, 'events').forEach((e, i) => {\n  const ref = 'events[' + i + ']';\n  if (!e) { validation_issues.push(ref + ': geçersiz öğe, atlandı'); return; }\n  const title = str(e.title);\n  if (!title) { validation_issues.push(ref + ': başlık yok, atlandı'); return; }\n  const label = '\"' + title + '\"';\n  const startRaw = str(e.start_iso);\n  const start = parseIso(startRaw);\n  let startIso = null;\n  let endIso = null;\n  if (!startRaw) {\n    addMissing(ref, 'start_iso', label + ' ne zaman? Tarih ve saati yazar mısın?' + (str(e.date_hint) ? ' (Anladığım tarih: ' + str(e.date_hint) + ')' : ''));\n  } else if (start === 'invalid') {\n    addMissing(ref, 'start_iso', label + ' için geçerli bir tarih ve saat bulamadım. Ne zaman olacak?');\n  } else if (!hasTime(startRaw) || e.time_stated === false) {\n    addMissing(ref, 'start_iso', label + ' saat kaçta?');\n  } else if (start < now) {\n    addMissing(ref, 'start_iso', label + ' geçmiş bir zamana denk geliyor (' + fmt(start) + '). Doğru tarih ve saat nedir?');\n  } else {\n    startIso = start.toISO();\n    const dur = Number.isInteger(e.duration_min) && e.duration_min >= 5 && e.duration_min <= 1440 ? e.duration_min : 60;\n    const end = parseIso(e.end_iso);\n    if (end && end !== 'invalid' && end > start && end.diff(start, 'hours').hours <= 24) {\n      endIso = end.toISO();\n    } else {\n      if (str(e.end_iso)) validation_issues.push(ref + ': bitiş saati geçersiz ya da başlangıçla tutarsız, süre ' + dur + ' dk alındı');\n      endIso = start.plus({ minutes: dur }).toISO();\n    }\n  }\n  const attendee_emails = [...new Set(strs(e.attendee_emails).map(x => x.toLowerCase()).filter(x => allowed.has(x)))];\n  strs(e.attendees).forEach(name => {\n    const cands = matchContacts(name);\n    if (cands.some(c => attendee_emails.includes(c.email))) return;\n    if (cands.length === 1) { attendee_emails.push(cands[0].email); return; }\n    addMissing(ref, 'attendee_emails', name + (cands.length ? ' birden fazla kişiyle eşleşiyor.' : ' ekip listesinde yok.') + ' ' + label + ' davetini kime göndereyim? (Davet etmek istemiyorsan \"davet etme\" yaz.)' + optionsText);\n  });\n  events.push({\n    index: i, title, start_iso: startIso, end_iso: endIso,\n    attendees: strs(e.attendees), attendee_emails,\n    priority: prio(e.priority), confidence: conf(e.confidence), source_quote: str(e.source_quote)\n  });\n});\n\n// 5) Görevler: tablo satırları\nconst tasks = [];\nlist(data.tasks, 'tasks').forEach((t, i) => {\n  const ref = 'tasks[' + i + ']';\n  if (!t || !str(t.title)) { validation_issues.push(ref + ': görev adı yok, atlandı'); return; }\n  const d = parseIso(t.due_iso);\n  let due = null;\n  if (d === 'invalid') validation_issues.push(ref + ': son tarih geçersiz, boş bırakıldı');\n  else if (d) due = d;\n  const p = prio(t.priority);\n  tasks.push({\n    index: i, title: str(t.title), assignee: str(t.assignee), due_iso: due ? due.toISO() : null,\n    due_display: due ? fmt(due) : '', priority: p, priority_tr: PRIORITY_TR[p],\n    confidence: conf(t.confidence), source_quote: str(t.source_quote)\n  });\n});\n\n// 6) Hatırlatmalar: e-posta listede olmalı, zaman geçerli ve gelecekte olmalı\nconst reminders = [];\nlist(data.reminders, 'reminders').forEach((r, i) => {\n  const ref = 'reminders[' + i + ']';\n  if (!r || !str(r.title)) { validation_issues.push(ref + ': hatırlatma konusu yok, atlandı'); return; }\n  const title = str(r.title);\n  const email = str(r.email).toLowerCase();\n  if (!email || !allowed.has(email)) {\n    addMissing(ref, 'email', (str(r.person) || 'Bu kişi') + ' ekip listesinde net olarak bulunamadı. Hatırlatmayı kime göndereyim?' + optionsText);\n  }\n  const d = parseIso(r.remind_at_iso);\n  if (d === 'invalid') addMissing(ref, 'remind_at_iso', '\"' + title + '\" hatırlatması ne zaman gönderilsin?');\n  else if (d && d < now) addMissing(ref, 'remind_at_iso', '\"' + title + '\" hatırlatmasının zamanı geçmişte kalıyor (' + fmt(d) + '). Ne zaman hatırlatayım?');\n  if (isBlocked(ref)) return;\n  const at = d || now.plus({ hours: 1 });\n  reminders.push({\n    index: i, title, person: str(r.person), email,\n    remind_at_iso: at.toISO(), remind_end_iso: at.plus({ minutes: 30 }).toISO(), source_quote: str(r.source_quote)\n  });\n});\n\n// 7) Notlar ve uzun not\nconst NOTE_TYPES = ['idea', 'decision', 'reflection'];\nconst notes = list(data.notes, 'notes')\n  .filter(n => n && str(n.text))\n  .map(n => ({ type: NOTE_TYPES.includes(n.type) ? n.type : 'idea', text: str(n.text) }));\nconst ln = data.long_note;\nconst longNote = ln && typeof ln === 'object' && str(ln.content) ? { title: str(ln.title) || 'Toplantı notu', content: str(ln.content) } : null;\n\n// 8) Takip cevabı: önceki eksik alanlar gerçekten doldu mu?\nlet prevMissing = [];\ntry {\n  const raw = $('Prepare request text').first().json.pending_missing_json;\n  const parsed = raw ? JSON.parse(raw) : [];\n  prevMissing = Array.isArray(parsed) ? parsed.filter(m => m && m.ref) : [];\n} catch (e) { prevMissing = []; }\nconst resolved_fields = [];\nprevMissing.forEach(pm => {\n  const m = /^(events|tasks|reminders)\\[(\\d+)\\]$/.exec(String(pm.ref));\n  if (!m) return;\n  const idx = Number(m[2]);\n  if (missing.some(x => x.ref === pm.ref && x.field === pm.field)) return; // zaten yeniden soruluyor\n  let ok = false;\n  const rawList = Array.isArray(data[m[1]]) ? data[m[1]] : [];\n  if (!rawList[idx]) { resolved_fields.push(pm.ref + '.' + pm.field + ' (iptal edildi)'); return; }\n  if (m[1] === 'events') {\n    const ev = events.find(x => x.index === idx);\n    ok = !!ev && !isBlocked(pm.ref) && (pm.field !== 'start_iso' || !!ev.start_iso);\n  } else if (m[1] === 'reminders') {\n    ok = reminders.some(x => x.index === idx);\n  } else {\n    ok = tasks.some(x => x.index === idx);\n  }\n  if (ok) resolved_fields.push(pm.ref + '.' + pm.field);\n  else addMissing(pm.ref, pm.field, 'Cevabından bu bilgiyi çıkaramadım: ' + str(pm.question));\n});\n\n// 9) Çıktılar\nconst needs = missing.length > 0;\nconst questions_text = missing.map((m, i) => (i + 1) + '. ' + m.question).join('\\n');\nconst telegram_message = needs\n  ? 'Eksik bilgi var:\\n\\n' + missing.map((m, i) => (i + 1) + '. ' + m.question).join('\\n\\n') +\n    (missing.length > 1 ? '\\n\\nTüm sorulara tek mesajda, numaralarıyla cevap verebilirsin.' : '')\n  : '';\n\nconst calendarEvents = events.filter(e => e.start_iso && !isBlocked('events[' + e.index + ']'));\n\nlet doc_text = '';\nif (notes.length || longNote) {\n  const lines = ['', '— ' + now.toFormat('HH:mm') + ' —'];\n  const groups = [['decision', 'Kararlar'], ['idea', 'Fikirler'], ['reflection', 'Notlar']];\n  groups.forEach(([type, label]) => {\n    const items = notes.filter(n => n.type === type);\n    if (items.length) { lines.push(label + ':'); items.forEach(n => lines.push('• ' + n.text)); }\n  });\n  if (longNote) lines.push('', longNote.title, longNote.content);\n  doc_text = lines.join('\\n') + '\\n';\n}\n\n// 9b) Sorgular, onay gereksinimi ve özet\nconst queries = [];\nlist(data.queries, 'queries').forEach(q => {\n  if (!q) return;\n  if (q.type === 'agenda') {\n    let s = parseIso(q.range_start_iso);\n    let e = parseIso(q.range_end_iso);\n    if (!s || s === 'invalid') s = now.startOf('day');\n    if (!e || e === 'invalid' || e <= s) e = s.endOf('day');\n    if (e.diff(s, 'days').days > 31) e = s.plus({ days: 31 });\n    queries.push({ type: 'agenda', range_start_iso: s.toISO(), range_end_iso: e.toISO() });\n  } else if (q.type === 'tasks_by_person') {\n    queries.push({ type: 'tasks_by_person', person: str(q.person) });\n  }\n});\nlet fromPhoto = false;\ntry { fromPhoto = !!$('Use photo text').isExecuted; } catch (e) { fromPhoto = false; }\nconst has_actions = calendarEvents.length > 0 || reminders.length > 0 || tasks.length > 0 || doc_text.length > 0;\nconst lowConf = calendarEvents.some(e => e.confidence < LOW) || tasks.some(t => t.confidence < LOW);\nconst needs_confirmation = reminders.length > 0 || calendarEvents.some(e => e.attendee_emails.length > 0) || lowConf || (fromPhoto && (calendarEvents.length > 0 || tasks.length > 0));\nconst cl = [fromPhoto ? 'Fotoğraftan okuduklarıma göre şunları yapacağım:' : 'Şunları yapacağım:'];\nconst fmtIso = s => fmt(DateTime.fromISO(s, { setZone: true }));\ncalendarEvents.forEach(e => cl.push('• Etkinlik: ' + e.title + ' — ' + fmtIso(e.start_iso) + (e.attendee_emails.length ? ' (davet: ' + e.attendee_emails.join(', ') + ')' : '') + flag(e.confidence)));\nreminders.forEach(r => cl.push('• Hatırlatma: ' + r.title + ' → ' + r.person + ' (' + r.email + ') — ' + fmtIso(r.remind_at_iso)));\ntasks.forEach(t => cl.push('• Görev: ' + t.title + (t.assignee ? ' (' + t.assignee + ')' : '') + (t.due_display ? ' — ' + t.due_display : '') + flag(t.confidence)));\nif (doc_text.length > 0) cl.push('• Günlük nota fikir/karar/not eklenecek');\nif (lowConf) cl.push('', '⚠️ işaretli maddelerde emin değilim, lütfen kontrol et.');\ncl.push('', 'Onaylıyor musun? (evet / hayır)');\nconst confirm_message = cl.join('\\n');\nconst plan_json = JSON.stringify({ events: calendarEvents, tasks, reminders, has_doc_content: doc_text.length > 0, doc_text, daily_doc_title: 'Günlük Notlar - ' + now.toFormat('yyyy-MM-dd'), validation_issues });\n\nreturn [{\n  json: {\n    needs_clarification: needs,\n    queries, has_actions, needs_confirmation, confirm_message, plan_json,\n    telegram_message,\n    questions_text,\n    missing,\n    missing_json: JSON.stringify(missing),\n    resolved_fields,\n    events: calendarEvents,\n    tasks,\n    reminders,\n    notes,\n    long_note: longNote,\n    has_doc_content: doc_text.length > 0,\n    doc_text,\n    daily_doc_title: 'Günlük Notlar - ' + now.toFormat('yyyy-MM-dd'),\n    validation_issues,\n    original_data: data\n  }\n}];"
+      },
+      "id": "4d0bcb4b-cd1e-4603-97c4-5cd3eb1ab792",
+      "name": "Code in JavaScript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2752,
+        640
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f0c27fdd-33b1-4309-b2b2-b97199ac7665",
+              "leftValue": "={{ $json.needs_clarification }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "24ccc1c1-c1ed-47cc-baa0-0fc01db4e410",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2944,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "Mesajını işleyemedim, lütfen biraz sonra tekrar dener misin? Takvime, tabloya ya da dokümana hiçbir şey eklenmedi.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c74c93b4-0018-44ee-8b99-a1b7daba0373",
+      "name": "Send error message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2656,
+        896
+      ],
+      "webhookId": "6762e064-b83f-4818-b05b-c783d0525264",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_DATA_TABLE_ID",
+          "cachedResultName": "telegram_pending_questions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ String($('Telegram Trigger').first().json.message.chat.id) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e6feb025-d2df-4e07-a29d-1f7007397524",
+      "name": "Clear pending (clarify)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3200,
+        96
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_DATA_TABLE_ID",
+          "cachedResultName": "telegram_pending_questions"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ String($('Telegram Trigger').first().json.message.chat.id) }}",
+            "original_text": "={{ $('Prepare request text').first().json.text }}",
+            "question": "={{ $('Code in JavaScript').first().json.questions_text }}",
+            "missing_json": "={{ $('Code in JavaScript').first().json.missing_json }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "original_text",
+              "displayName": "original_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "question",
+              "displayName": "question",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "missing_json",
+              "displayName": "missing_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7929d703-c970-4a69-93c4-6397d7c89592",
+      "name": "Save pending question",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3392,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "={{ $('Code in JavaScript').first().json.telegram_message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b9997566-70a1-44f3-bd03-d4560d4ae4a4",
+      "name": "Send a text message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3584,
+        96
+      ],
+      "webhookId": "c742589c-30d4-4ede-895d-a578c5ca08b6",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "52a4756c-ad8f-4fd5-b01d-257ae32efa57",
+              "leftValue": "={{ $json.has_actions }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0e5cff85-6159-44fb-8fb3-b0f150ccbe04",
+      "name": "Has actions?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3200,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "375509c8-d7d9-41ff-bee5-bb97b0eac256",
+              "leftValue": "={{ $json.needs_confirmation }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "90c4d7ae-da64-4854-8e3c-debf1593e2ff",
+      "name": "Needs confirmation?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3392,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_DATA_TABLE_ID",
+          "cachedResultName": "telegram_pending_questions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ String($('Telegram Trigger').first().json.message.chat.id) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "63d5226a-2711-4961-9505-a52b63f07ba5",
+      "name": "Clear pending (confirm)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3584,
+        400
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_DATA_TABLE_ID",
+          "cachedResultName": "telegram_pending_questions"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ String($('Telegram Trigger').first().json.message.chat.id) }}",
+            "original_text": "={{ $('Code in JavaScript').first().json.confirm_message }}",
+            "question": "__CONFIRM__",
+            "missing_json": "={{ $('Code in JavaScript').first().json.plan_json }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "original_text",
+              "displayName": "original_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "question",
+              "displayName": "question",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "missing_json",
+              "displayName": "missing_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "75f57854-aeeb-46df-b9b5-1a8033a1592f",
+      "name": "Save confirmation",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3776,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "={{ $('Code in JavaScript').first().json.confirm_message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "42887a06-4b00-4ba3-8211-fc5eee639cef",
+      "name": "Ask confirmation",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3968,
+        400
+      ],
+      "webhookId": "932f8619-06ed-4e61-83b8-0dc81728022a",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": []
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "f96efc88-aaa0-4aaf-9314-8485c6427f4e",
+      "name": "Plan ready",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3584,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "={{ 'Tamamdır: ' + $json.events.length + ' etkinlik, ' + $json.reminders.length + ' hatırlatma, ' + $json.tasks.length + ' görev işlendi (zaten kayıtlı olanlar tekrar eklenmez).' + ($json.has_doc_content ? ' Fikir, karar ve notlar günlük dokümana eklendi.' : '') + ($json.validation_issues.length ? '\\nUyarılar: ' + $json.validation_issues.join('; ') : '') }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "511eaaa4-78d4-4475-bbb5-2a67b7773fe8",
+      "name": "Send a text message1",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4224,
+        640
+      ],
+      "webhookId": "3c4256d2-1e87-4f02-b0ca-40c0d9a69ac7",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_DATA_TABLE_ID",
+          "cachedResultName": "telegram_pending_questions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ String($('Telegram Trigger').first().json.message.chat.id) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c0a79bae-c7bb-412f-b8a0-c4c9b9f51f1b",
+      "name": "Clear pending (done)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4224,
+        880
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "your-email@example.com",
+          "mode": "list",
+          "cachedResultName": "your-email@example.com"
+        },
+        "start": "={{ $json.start_iso }}",
+        "end": "={{ $json.end_iso }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ ($json.attendee_emails && $json.attendee_emails.length) ? $json.attendee_emails.join(',') : 'your-email@example.com' }}"
+          ],
+          "description": "={{ 'Katılımcılar: ' + (($json.attendees || []).join(', ') || '-') + '\\nKaynak: ' + $json.source_quote }}",
+          "sendUpdates": "all",
+          "summary": "={{ $json.title }}"
+        }
+      },
+      "id": "53b5a8fb-bf1b-4910-a923-266076361e5e",
+      "name": "Add event to calendar",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        4608,
+        1360
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "YOUR_GOOGLE_CALENDAR_CREDENTIAL_ID",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "your-email@example.com",
+          "mode": "list",
+          "cachedResultName": "your-email@example.com"
+        },
+        "start": "={{ $json.remind_at_iso }}",
+        "end": "={{ $json.remind_end_iso }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ $json.email }}"
+          ],
+          "description": "={{ $json.source_quote }}",
+          "sendUpdates": "all",
+          "summary": "={{ 'Hatırlatma: ' + $json.title }}"
+        }
+      },
+      "id": "b633893f-33c8-4dd7-8a62-07120bad09a9",
+      "name": "Send reminder invite",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        4608,
+        1600
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "YOUR_GOOGLE_CALENDAR_CREDENTIAL_ID",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_TASKS_SPREADSHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Task",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_TASKS_SPREADSHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sayfa1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_TASKS_SPREADSHEET_ID/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Görev": "={{ $json.title }}",
+            "Sorumlu": "={{ $json.assignee }}",
+            "Son tarih": "={{ $json.due_display }}",
+            "Öncelik": "={{ $json.priority_tr }}",
+            "Kaynak cümle": "={{ $json.source_quote }}",
+            "Eklenme": "={{ $now.setZone('Europe/Istanbul').toFormat('dd.MM.yyyy HH:mm') }}"
+          },
+          "schema": [
+            {
+              "id": "Görev",
+              "displayName": "Görev",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sorumlu",
+              "displayName": "Sorumlu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Son tarih",
+              "displayName": "Son tarih",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Öncelik",
+              "displayName": "Öncelik",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Kaynak cümle",
+              "displayName": "Kaynak cümle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Eklenme",
+              "displayName": "Eklenme",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c4431b11-246e-46c2-9866-1d5970a06a2f",
+      "name": "Save task to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4608,
+        1120
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c3d4e5f6-0001-4000-8000-000000000001",
+              "leftValue": "={{ $json.has_doc_content }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a02ecf54-7249-4788-80ed-bed0cb024360",
+      "name": "Has notes for doc?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4224,
+        1840
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "={{ $json.daily_doc_title }}",
+        "limit": 1,
+        "filter": {
+          "driveId": {
+            "__rl": true,
+            "mode": "list",
+            "value": "My Drive"
+          },
+          "folderId": {
+            "__rl": true,
+            "mode": "list",
+            "value": "root",
+            "cachedResultName": "/ (Root folder)"
+          },
+          "whatToSearch": "files",
+          "fileTypes": [
+            "application/vnd.google-apps.document"
+          ]
+        },
+        "options": {}
+      },
+      "id": "2a09b064-daca-4994-9c8f-aac9ee959b21",
+      "name": "Find daily note doc",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        4416,
+        1840
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_GOOGLE_DRIVE_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c3d4e5f6-0002-4000-8000-000000000001",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "82f4ae8d-7ad2-4a51-b82e-44504c3cba31",
+      "name": "Daily doc exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4608,
+        1840
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "={{ $json.id }}",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "insert",
+              "text": "={{ $('Plan ready').first().json.doc_text }}"
+            }
+          ]
+        }
+      },
+      "id": "2f374d27-ea01-4f31-b41f-a26c01539e6d",
+      "name": "Append to daily note doc",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        4992,
+        1840
+      ],
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "YOUR_GOOGLE_DOCS_CREDENTIAL_ID",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "folderId": "default",
+        "title": "={{ $('Plan ready').first().json.daily_doc_title }}"
+      },
+      "id": "d8484cea-f7ec-48fd-a8ed-61228b5077d6",
+      "name": "Create daily note doc",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        4800,
+        2032
+      ],
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "YOUR_GOOGLE_DOCS_CREDENTIAL_ID",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "your-email@example.com",
+          "mode": "list",
+          "cachedResultName": "your-email@example.com"
+        },
+        "limit": 250,
+        "timeMin": "={{ (() => { const t = [...($json.events || []).map(e => e.start_iso), ...($json.reminders || []).map(r => r.remind_at_iso)].filter(Boolean).map(x => Date.parse(x)); return new Date(t.length ? Math.min(...t) - 60000 : Date.now()).toISOString(); })() }}",
+        "timeMax": "={{ (() => { const t = [...($json.events || []).map(e => e.end_iso), ...($json.reminders || []).map(r => r.remind_end_iso)].filter(Boolean).map(x => Date.parse(x)); return new Date(t.length ? Math.max(...t) + 60000 : Date.now() + 60000).toISOString(); })() }}",
+        "options": {}
+      },
+      "id": "38f2fd4b-fc65-49b4-8ede-a2cb7faea967",
+      "name": "Get existing calendar items",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        4224,
+        1360
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "YOUR_GOOGLE_CALENDAR_CREDENTIAL_ID",
+          "name": "Google Calendar account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Plan ready').first().json;\nconst norm = s => String(s || '').toLocaleLowerCase('tr').replace(/\\s+/g, ' ').trim();\nconst startOf = e => Date.parse((e.start && (e.start.dateTime || e.start.date)) || '');\nconst keys = new Set($input.all().map(i => i.json).filter(e => e && e.summary).map(e => norm(e.summary) + '|' + startOf(e)));\nconst out = [];\nfor (const ev of (plan.events || [])) {\n  const key = norm(ev.title) + '|' + Date.parse(ev.start_iso);\n  if (keys.has(key)) continue;\n  keys.add(key);\n  out.push({ json: ev });\n}\nreturn out;"
+      },
+      "id": "1fc2d43e-7db4-4ddd-83c4-84ba67fde36e",
+      "name": "Filter duplicate events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4416,
+        1360
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Plan ready').first().json;\nconst norm = s => String(s || '').toLocaleLowerCase('tr').replace(/\\s+/g, ' ').trim();\nconst startOf = e => Date.parse((e.start && (e.start.dateTime || e.start.date)) || '');\nconst keys = new Set($input.all().map(i => i.json).filter(e => e && e.summary).map(e => norm(e.summary) + '|' + startOf(e)));\nconst out = [];\nfor (const r of (plan.reminders || [])) {\n  const key = norm('Hatırlatma: ' + r.title) + '|' + Date.parse(r.remind_at_iso);\n  if (keys.has(key)) continue;\n  keys.add(key);\n  out.push({ json: r });\n}\nreturn out;"
+      },
+      "id": "c93bd8d9-4a6a-4788-9f05-f1c496f6f49c",
+      "name": "Filter duplicate reminders",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4416,
+        1600
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_TASKS_SPREADSHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Task",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_TASKS_SPREADSHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sayfa1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_TASKS_SPREADSHEET_ID/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "c1d92753-3720-4711-97b8-33021aa2c5b8",
+      "name": "Read existing tasks",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4224,
+        1120
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Plan ready').first().json;\nconst norm = s => String(s || '').toLocaleLowerCase('tr').replace(/\\s+/g, ' ').trim();\nconst keys = new Set($input.all().map(i => i.json).filter(r => r && r['Görev']).map(r => norm(r['Görev']) + '|' + norm(r['Sorumlu']) + '|' + norm(r['Son tarih'])));\nconst out = [];\nfor (const t of (plan.tasks || [])) {\n  const key = norm(t.title) + '|' + norm(t.assignee) + '|' + norm(t.due_display);\n  if (keys.has(key)) continue;\n  keys.add(key);\n  out.push({ json: t });\n}\nreturn out;"
+      },
+      "id": "8967f527-8b3f-4072-8807-8faff31993df",
+      "name": "Filter duplicate tasks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4416,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "df82ce20-97d8-4fd9-a21a-a5943b09fc21",
+              "leftValue": "={{ ($json.queries || []).some(q => q.type === 'agenda') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6ebb527f-df0a-4540-88f1-deda7b3a5057",
+      "name": "Has agenda query?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3200,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "your-email@example.com",
+          "mode": "list",
+          "cachedResultName": "your-email@example.com"
+        },
+        "timeMin": "={{ ($json.queries.find(q => q.type === 'agenda')).range_start_iso }}",
+        "timeMax": "={{ ($json.queries.find(q => q.type === 'agenda')).range_end_iso }}",
+        "options": {}
+      },
+      "id": "778d98e2-5f87-4f65-b044-3a58d205f507",
+      "name": "Get agenda events",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        3392,
+        1120
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "YOUR_GOOGLE_CALENDAR_CREDENTIAL_ID",
+          "name": "Google Calendar account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const _all = $input.all().map(i => i.json);\nif (_all.some(x => x && x.error)) return [{ json: { reply: 'Takvime şu an ulaşamadım, biraz sonra tekrar dener misin?' } }];\nconst q = $('Code in JavaScript').first().json.queries.find(x => x.type === 'agenda');\nconst tz = 'Europe/Istanbul';\nconst s = DateTime.fromISO(q.range_start_iso, { setZone: true }).setZone(tz);\nconst e = DateTime.fromISO(q.range_end_iso, { setZone: true }).setZone(tz);\nconst rows = $input.all().map(i => i.json).filter(x => x && x.summary).map(x => {\n  const raw = (x.start && (x.start.dateTime || x.start.date)) || '';\n  const d = raw ? DateTime.fromISO(raw, { setZone: true }).setZone(tz) : null;\n  const allDay = !!(x.start && x.start.date && !x.start.dateTime);\n  return { t: d ? d.toMillis() : 0, line: '• ' + (d ? d.toFormat(allDay ? 'dd.MM' : 'dd.MM HH:mm') : '') + ' — ' + x.summary };\n}).sort((a, b) => a.t - b.t).slice(0, 25);\nconst head = 'Takvim (' + s.toFormat('dd.MM HH:mm') + ' – ' + e.toFormat('dd.MM HH:mm') + '):';\nreturn [{ json: { reply: rows.length ? head + '\\n' + rows.map(r => r.line).join('\\n') : head + '\\nBu aralıkta etkinlik yok.' } }];"
+      },
+      "id": "07bea428-5a67-429c-a900-85b7ab155a2a",
+      "name": "Format agenda",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3584,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "={{ $json.reply }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "312a9a17-88fc-4b10-b53d-92484f896c9b",
+      "name": "Send agenda",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3776,
+        1120
+      ],
+      "webhookId": "63ab7283-3069-4099-ba3d-4ca046d6933d",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e9b36da7-2607-4bf2-8472-c5e47bd4dc3e",
+              "leftValue": "={{ ($json.queries || []).some(q => q.type === 'tasks_by_person') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f8beb053-2eaa-4901-bc62-74c5b4c39aea",
+      "name": "Has tasks query?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3200,
+        1360
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_TASKS_SPREADSHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Task",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_TASKS_SPREADSHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sayfa1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_TASKS_SPREADSHEET_ID/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "f1fbc6ac-93cf-4a14-914a-af1ab756f976",
+      "name": "Read all tasks",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3392,
+        1360
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const _all = $input.all().map(i => i.json);\nif (_all.some(x => x && x.error)) return [{ json: { reply: 'Görev tablosuna şu an ulaşamadım, biraz sonra tekrar dener misin?' } }];\nconst q = $('Code in JavaScript').first().json.queries.find(x => x.type === 'tasks_by_person');\nconst norm = s => String(s || '').toLocaleLowerCase('tr').trim();\nconst person = norm(q.person);\nconst rows = $input.all().map(i => i.json).filter(r => r && r['Görev'] && (!person || norm(r['Sorumlu']).includes(person)));\nconst lines = rows.slice(-20).map(r => '• ' + r['Görev'] + (r['Sorumlu'] ? ' (' + r['Sorumlu'] + ')' : '') + (r['Son tarih'] ? ' — ' + r['Son tarih'] : ''));\nconst head = person ? q.person + ' için görevler:' : 'Görevler:';\nreturn [{ json: { reply: lines.length ? head + '\\n' + lines.join('\\n') : head + '\\nKayıtlı görev bulamadım.' } }];"
+      },
+      "id": "3a306123-7763-4373-a5d3-173df1713262",
+      "name": "Format tasks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3584,
+        1360
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "={{ $json.reply }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "8bf5bfd4-0fd5-47a3-99a1-a29601aa5e21",
+      "name": "Send tasks list",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3776,
+        1360
+      ],
+      "webhookId": "07127a05-dd69-49a4-8663-d810564909e5",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8d568f27-dc44-4b54-85f0-26517790b4ac",
+              "leftValue": "={{ !$json.has_actions && ($json.queries || []).length === 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ea9c0c39-8624-47af-a349-6de2eb0f38a7",
+      "name": "Nothing found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3200,
+        1600
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "Mesajında ekleyebileceğim bir etkinlik, görev, hatırlatma ya da not bulamadım.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "672d22de-08eb-4612-a939-91d580aaf962",
+      "name": "Send nothing found",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3392,
+        1600
+      ],
+      "webhookId": "43fa77f2-1e70-4fb2-9f2d-409747172928",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## ① Giriş\nTelegram mesajı (yazı, ses ya da fotoğraf) metne çevrilir; bekleyen soru/onay var mı bakılır",
+        "height": 820,
+        "width": 1540,
+        "color": 4
+      },
+      "id": "7aaf9ec5-6d54-493e-b37b-a044fb4cb816",
+      "name": "Bölüm ①",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## ② Onay yönlendirme + Gemini analizi\n\"Evet/Hayır\" cevabı mı? Değilse Gemini mesajı etkinlik, görev, hatırlatma, not ve sorgulara ayırır",
+        "height": 798,
+        "width": 1350,
+        "color": 5
+      },
+      "id": "e2c58ebf-f785-4261-9e24-2656cc7d6e70",
+      "name": "Bölüm ②",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1776,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## ③ Eksik bilgi sorusu\nEksik alan varsa Telegram'dan sorulur, cevap bir sonraki mesajda beklenir",
+        "height": 270,
+        "width": 590,
+        "color": 3
+      },
+      "id": "32eaa1e7-eff6-4de3-abe6-2d74c6f9e58f",
+      "name": "Bölüm ③",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3168,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## ④ Onay iste / planı hazırla\nDavet, hatırlatma, fotoğraf kaynaklı ya da düşük güvenli maddeler için önce \"Onaylıyor musun?\" diye sorulur",
+        "height": 510,
+        "width": 970,
+        "color": 6
+      },
+      "id": "cf17215a-faf8-4e6a-8f59-cc738527a01f",
+      "name": "Bölüm ④",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3168,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## ⑤ Uygulama: Takvim, Tablo, Doküman\nYinelenen kayıtlar atlanır, kalanlar Google servislerine yazılır",
+        "height": 1662,
+        "width": 1000,
+        "color": 7
+      },
+      "id": "09e882a7-0ef7-45a4-bfb8-50d6efae34fd",
+      "name": "Bölüm ⑤",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4192,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## ⑥ Sorgular\n\"Bugün ne var?\" ve \"Ayşe'nin görevleri\" gibi sorular cevaplanır",
+        "height": 750,
+        "width": 780,
+        "color": 2
+      },
+      "id": "fc5d665f-7b2d-48f9-9a16-071dd325bd0c",
+      "name": "Bölüm ⑥",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3168,
+        1024
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Allowed chat?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Allowed chat?": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Download voice file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is photo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is photo?": {
+      "main": [
+        [
+          {
+            "node": "Download photo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Use message text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download photo": {
+      "main": [
+        [
+          {
+            "node": "Read photo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read photo": {
+      "main": [
+        [
+          {
+            "node": "Use photo text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use photo text": {
+      "main": [
+        [
+          {
+            "node": "Find pending question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download voice file": {
+      "main": [
+        [
+          {
+            "node": "Transcribe voice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe voice": {
+      "main": [
+        [
+          {
+            "node": "Use transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use transcript": {
+      "main": [
+        [
+          {
+            "node": "Find pending question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use message text": {
+      "main": [
+        [
+          {
+            "node": "Find pending question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find pending question": {
+      "main": [
+        [
+          {
+            "node": "Prepare request text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare request text": {
+      "main": [
+        [
+          {
+            "node": "Confirm: yes?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm: yes?": {
+      "main": [
+        [
+          {
+            "node": "Load confirmed plan",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Confirm: no?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm: no?": {
+      "main": [
+        [
+          {
+            "node": "Clear pending (cancel)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read team contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load confirmed plan": {
+      "main": [
+        [
+          {
+            "node": "Plan ready",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send error message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clear pending (cancel)": {
+      "main": [
+        [
+          {
+            "node": "Send cancel message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read team contacts": {
+      "main": [
+        [
+          {
+            "node": "Collect contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect contacts": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send error message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send error message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Clear pending (clarify)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Has actions?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Has agenda query?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Has tasks query?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Nothing found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clear pending (clarify)": {
+      "main": [
+        [
+          {
+            "node": "Save pending question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save pending question": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has actions?": {
+      "main": [
+        [
+          {
+            "node": "Needs confirmation?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs confirmation?": {
+      "main": [
+        [
+          {
+            "node": "Clear pending (confirm)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Plan ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clear pending (confirm)": {
+      "main": [
+        [
+          {
+            "node": "Save confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save confirmation": {
+      "main": [
+        [
+          {
+            "node": "Ask confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan ready": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Has notes for doc?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get existing calendar items",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read existing tasks",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Clear pending (done)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has notes for doc?": {
+      "main": [
+        [
+          {
+            "node": "Find daily note doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find daily note doc": {
+      "main": [
+        [
+          {
+            "node": "Daily doc exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily doc exists?": {
+      "main": [
+        [
+          {
+            "node": "Append to daily note doc",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create daily note doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create daily note doc": {
+      "main": [
+        [
+          {
+            "node": "Append to daily note doc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get existing calendar items": {
+      "main": [
+        [
+          {
+            "node": "Filter duplicate events",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Filter duplicate reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter duplicate events": {
+      "main": [
+        [
+          {
+            "node": "Add event to calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter duplicate reminders": {
+      "main": [
+        [
+          {
+            "node": "Send reminder invite",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read existing tasks": {
+      "main": [
+        [
+          {
+            "node": "Filter duplicate tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter duplicate tasks": {
+      "main": [
+        [
+          {
+            "node": "Save task to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has agenda query?": {
+      "main": [
+        [
+          {
+            "node": "Get agenda events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get agenda events": {
+      "main": [
+        [
+          {
+            "node": "Format agenda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format agenda": {
+      "main": [
+        [
+          {
+            "node": "Send agenda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has tasks query?": {
+      "main": [
+        [
+          {
+            "node": "Read all tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read all tasks": {
+      "main": [
+        [
+          {
+            "node": "Format tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format tasks": {
+      "main": [
+        [
+          {
+            "node": "Send tasks list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nothing found?": {
+      "main": [
+        [
+          {
+            "node": "Send nothing found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ad268437-959b-4f12-a95f-98e21858a45c",
+  "meta": {
+    "instanceId": "YOUR_INSTANCE_ID"
+  },
+  "nodeGroups": [],
+  "id": "h5LbBLP0Z9pRVwdR",
+  "tags": []
+}
